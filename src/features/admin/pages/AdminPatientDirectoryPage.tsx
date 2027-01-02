@@ -3,13 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { Building2, Search, Users } from "lucide-react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AdminPageHeading } from "../components/AdminDisplay";
-import { adminPreviewClinics, searchAdminPatients } from "../data";
-import { usePatientPreview } from "../../patients/use-patient-preview";
+import { searchAdminPatients } from "../data";
+import { usePatients } from "../../patients/patient-api";
 
 export function AdminPatientDirectoryPage() {
-  const { patients } = usePatientPreview();
   const [query, setQuery] = useState("");
   const [clinic, setClinic] = useState("");
+  const { patients, clinics, isLoading, error, retry } = usePatients(query);
   const filtered = useMemo(
     () => searchAdminPatients(patients, query, clinic),
     [patients, query, clinic],
@@ -19,24 +19,21 @@ export function AdminPatientDirectoryPage() {
       <AdminPageHeading
         eyebrow="CENTRAL DIRECTORY"
         title="Patients"
-        description="Search patient records across the clinics represented in this preview."
+        description="Search patient records across all clinics."
       />
-      <div className="admin-preview-notice">
-        <strong>Clinic coverage</strong>
-        <span>
-          Patient records are currently available for Andheri clinic only. No patient is reassigned
-          from this workspace.
-        </span>
+      <div className="admin-live-data-notice">
+        <strong>Live patient directory</strong>
+        <span>Patient records are loaded from the PhysioFlow API.</span>
       </div>
       <section className="admin-panel">
         <div className="admin-directory-controls">
           <label className="admin-search">
             <Search size={17} />
-            <span className="sr-only">Search patients by name, mobile, or ID</span>
+            <span className="sr-only">Search patients by name or mobile number</span>
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name, mobile, or patient ID"
+              placeholder="Search name or mobile number"
             />
           </label>
           <label className="admin-filter-label">
@@ -47,7 +44,7 @@ export function AdminPatientDirectoryPage() {
               onChange={(event) => setClinic(event.target.value)}
             >
               <option value="">All available clinics</option>
-              {adminPreviewClinics.map((item) => (
+              {clinics.map((item) => (
                 <option key={item.id} value={item.clinic_name}>
                   {item.clinic_name}
                 </option>
@@ -60,7 +57,19 @@ export function AdminPatientDirectoryPage() {
             {filtered.length} {filtered.length === 1 ? "patient" : "patients"}
           </h2>
         </div>
-        {filtered.length ? (
+        {isLoading ? (
+          <div className="admin-empty-state" role="status">
+            Loading patients…
+          </div>
+        ) : error ? (
+          <div className="admin-empty-state" role="alert">
+            <h2>Patient records could not be loaded</h2>
+            <p>{error instanceof Error ? error.message : "The patient service is unavailable."}</p>
+            <button className="admin-row-link" type="button" onClick={() => void retry()}>
+              Try again
+            </button>
+          </div>
+        ) : filtered.length ? (
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>

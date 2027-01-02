@@ -2,7 +2,7 @@ export const paymentMethods = ["cash", "online"] as const;
 
 export type PaymentMethod = (typeof paymentMethods)[number];
 
-// `patient` uses the local preview patient key; Django exposes this as a Patient FK.
+// The API patient FK is numeric; the UI keeps it as a string for matching Patient IDs.
 export type Payment = {
   id: number;
   patient: string;

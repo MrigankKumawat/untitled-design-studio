@@ -1,21 +1,29 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, MapPin, Users, WalletCards } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Users, WalletCards } from "lucide-react";
 
+import { ApiError } from "../../../lib/api-client";
 import { ClinicWorkspaceLayout } from "../components/ClinicWorkspaceLayout";
-import { DEMO_CLINIC, normalizeMobile, type Patient } from "../data";
-import { usePatientPreview } from "../use-patient-preview";
+import { normalizeMobile, type Patient } from "../data";
+import { usePatients } from "../patient-api";
 
 type FieldErrors = Partial<Record<"fullName" | "mobile" | "address", string>>;
 
 export function AddPatientPage() {
-  const { patients, addPatient } = usePatientPreview();
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const {
+    clinics,
+    addPatient,
+    clinicsLoading: isLoadingClinics,
+    clinicError: loadError,
+    retry,
+  } = usePatients();
+  const [errors, setErrors] = useState<FieldErrors & { clinicId?: string }>({});
+  const [apiError, setApiError] = useState("");
   const [savedPatient, setSavedPatient] = useState<Patient | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitting = useRef(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || savedPatient) return;
     submitting.current = true;
@@ -24,15 +32,15 @@ export function AddPatientPage() {
     const fullName = String(form.get("fullName") ?? "").trim();
     const mobile = String(form.get("mobile") ?? "").trim();
     const address = String(form.get("address") ?? "").trim();
-    const nextErrors: FieldErrors = {};
+    const clinicId = Number(form.get("clinicId"));
+    const nextErrors: FieldErrors & { clinicId?: string } = {};
 
     if (!fullName) nextErrors.fullName = "Enter the patient's name.";
     const digits = normalizeMobile(mobile);
     if (!mobile || digits.length < 7 || digits.length > 15)
       nextErrors.mobile = "Enter a valid mobile number with 7 to 15 digits.";
-    else if (patients.some((patient) => normalizeMobile(patient.mobile) === digits))
-      nextErrors.mobile = "A patient with this mobile number is already in this preview.";
-    if (address.length > 300) nextErrors.address = "Address must be 300 characters or fewer.";
+    if (!Number.isInteger(clinicId) || !clinics.some((clinic) => clinic.id === clinicId))
+      nextErrors.clinicId = "Select a clinic.";
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -41,10 +49,35 @@ export function AddPatientPage() {
     }
 
     setIsSubmitting(true);
-    const patient = addPatient({ name: fullName, mobile, address });
-    setSavedPatient(patient);
-    setIsSubmitting(false);
-    submitting.current = false;
+    setApiError("");
+    try {
+      const patient = await addPatient({ name: fullName, mobile, address, clinicId });
+      setSavedPatient(patient);
+    } catch (error) {
+      if (error instanceof ApiError && error.body && typeof error.body === "object") {
+        const firstError = (key: string) => {
+          const value = error.body?.[key];
+          return Array.isArray(value) && typeof value[0] === "string" ? value[0] : undefined;
+        };
+        const fullNameError = firstError("patient_name");
+        const mobileError = firstError("phone_number");
+        const addressError = firstError("address");
+        const clinicError = firstError("clinic");
+        const fieldErrors = {
+          ...(fullNameError ? { fullName: fullNameError } : {}),
+          ...(mobileError ? { mobile: mobileError } : {}),
+          ...(addressError ? { address: addressError } : {}),
+          ...(clinicError ? { clinicId: clinicError } : {}),
+        };
+        setErrors(fieldErrors);
+        setApiError(Object.keys(fieldErrors).length === 0 ? error.message : "");
+      } else {
+        setApiError(error instanceof Error ? error.message : "Patient could not be saved.");
+      }
+    } finally {
+      setIsSubmitting(false);
+      submitting.current = false;
+    }
   }
 
   return (
@@ -68,7 +101,7 @@ export function AddPatientPage() {
           </div>
           <h2>Patient added</h2>
           <p>
-            <strong>{savedPatient.name}</strong> was added to the {DEMO_CLINIC} preview.
+            <strong>{savedPatient.name}</strong> was added to {savedPatient.clinic}.
           </p>
           <Link
             className="action-button action-primary"
@@ -100,7 +133,7 @@ export function AddPatientPage() {
             <input
               autoComplete="name"
               id="full-name"
-              maxLength={100}
+              maxLength={150}
               name="fullName"
               placeholder="Enter patient name"
               required
@@ -122,7 +155,7 @@ export function AddPatientPage() {
               autoComplete="tel"
               id="mobile-number"
               inputMode="tel"
-              maxLength={20}
+              maxLength={15}
               name="mobile"
               placeholder="+91 98765 43210"
               required
@@ -146,7 +179,6 @@ export function AddPatientPage() {
             <textarea
               autoComplete="street-address"
               id="patient-address"
-              maxLength={300}
               name="address"
               placeholder="Enter patient address"
               rows={3}
@@ -161,24 +193,56 @@ export function AddPatientPage() {
           </div>
 
           <div className="form-field clinic-field">
-            <span className="field-label">Assigned clinic</span>
-            <div className="clinic-assignment">
-              <span className="clinic-assignment-icon">
-                <MapPin size={16} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>{DEMO_CLINIC}</strong>
-                <small>Assigned to this clinic device</small>
-              </span>
-              <Check className="clinic-assignment-check" size={17} aria-hidden="true" />
-            </div>
+            <label htmlFor="patient-clinic">
+              Clinic <span>*</span>
+            </label>
+            <select
+              id="patient-clinic"
+              name="clinicId"
+              required
+              defaultValue=""
+              disabled={isLoadingClinics || clinics.length === 0}
+              aria-invalid={Boolean(errors.clinicId)}
+              aria-describedby={errors.clinicId ? "patient-clinic-error" : undefined}
+            >
+              <option value="">{isLoadingClinics ? "Loading clinics…" : "Select a clinic"}</option>
+              {clinics.map((clinic) => (
+                <option key={clinic.id} value={clinic.id}>
+                  {clinic.clinic_name}
+                </option>
+              ))}
+            </select>
+            {errors.clinicId && (
+              <p className="field-error" id="patient-clinic-error" role="alert">
+                {errors.clinicId}
+              </p>
+            )}
+            {loadError && (
+              <p className="field-error" role="alert">
+                {loadError instanceof Error ? loadError.message : "Clinics could not be loaded."}{" "}
+                <button
+                  type="button"
+                  className="patient-secondary-link"
+                  onClick={() => void retry()}
+                >
+                  Retry
+                </button>
+              </p>
+            )}
+            {!isLoadingClinics && !loadError && clinics.length === 0 && (
+              <p className="field-error" role="alert">
+                No clinics are available. Try again later.
+              </p>
+            )}
           </div>
+          {apiError && (
+            <p className="form-error-banner" role="alert">
+              {apiError}
+            </p>
+          )}
           <div className="form-note">
             <WalletCards size={16} aria-hidden="true" />
-            <p>
-              This preview adds the record to the current session only. It is not sent to a clinic
-              system.
-            </p>
+            <p>The patient record will be saved to the selected clinic.</p>
           </div>
           <button
             className="action-button action-primary save-patient-button"

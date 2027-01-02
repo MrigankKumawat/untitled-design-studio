@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, Stethoscope } from "lucide-react";
+import { useState } from "react";
 
 import type { Patient } from "../../patients/data";
 import type { TreatmentSession } from "../types";
+import type { TreatmentStatus } from "../types";
 
 function formatDate(value: string): string {
   const parts = value.split("-").map(Number);
@@ -26,12 +28,20 @@ export function TreatmentSessionList({
   patients,
   emptyTitle = "No treatment sessions yet",
   emptyMessage = "Recorded sessions will appear here.",
+  onStatusChange,
+  isUpdating = false,
 }: {
   sessions: readonly TreatmentSession[];
   patients: readonly Patient[];
   emptyTitle?: string;
   emptyMessage?: string;
+  onStatusChange?: (sessionId: number, status: TreatmentStatus) => Promise<unknown>;
+  isUpdating?: boolean;
 }) {
+  const [statusError, setStatusError] = useState<{ sessionId: number; message: string } | null>(
+    null,
+  );
+  const [pendingSessionId, setPendingSessionId] = useState<number | null>(null);
   if (sessions.length === 0) {
     return (
       <div className="treatment-empty-state" role="status">
@@ -70,10 +80,55 @@ export function TreatmentSessionList({
               </div>
             </div>
             <div className="treatment-session-meta">
-              <span className={`treatment-status treatment-status-${session.status}`}>
-                {session.status}
-              </span>
+              {onStatusChange ? (
+                <label className="treatment-status-control">
+                  <span className="sr-only">
+                    Update {session.description.trim() || "treatment session"} status
+                  </span>
+                  <select
+                    className={`treatment-status treatment-status-${session.status} treatment-status-select`}
+                    aria-label={`Update ${session.description.trim() || "treatment session"} status`}
+                    aria-busy={pendingSessionId === session.id}
+                    value={session.status}
+                    disabled={isUpdating}
+                    onChange={(event) => {
+                      const nextStatus = event.target.value as TreatmentStatus;
+                      setStatusError(null);
+                      setPendingSessionId(session.id);
+                      void onStatusChange(session.id, nextStatus)
+                        .catch((error: unknown) =>
+                          setStatusError({
+                            sessionId: session.id,
+                            message:
+                              error instanceof Error
+                                ? error.message
+                                : "Status could not be updated.",
+                          }),
+                        )
+                        .finally(() => setPendingSessionId(null));
+                    }}
+                  >
+                    <option value="scheduled">Scheduled</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  {pendingSessionId === session.id && (
+                    <span className="treatment-status-loading" role="status">
+                      Updating…
+                    </span>
+                  )}
+                </label>
+              ) : (
+                <span className={`treatment-status treatment-status-${session.status}`}>
+                  {session.status}
+                </span>
+              )}
               <strong>{formatCharge(session.session_charge)}</strong>
+              {statusError?.sessionId === session.id && (
+                <span className="treatment-status-error" role="alert">
+                  {statusError.message}
+                </span>
+              )}
             </div>
           </li>
         );

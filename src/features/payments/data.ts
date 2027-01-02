@@ -3,36 +3,6 @@ import type { TreatmentSession } from "../treatments/types";
 import type { NewPayment, Payment, PaymentErrors } from "./types";
 import { paymentMethods } from "./types";
 
-export const initialPayments: Payment[] = [
-  {
-    id: 1,
-    patient: "PT-0248",
-    amount: 250,
-    payment_date: "2026-06-18",
-    payment_method: "cash",
-    transaction_reference: "",
-    notes: "",
-  },
-  {
-    id: 2,
-    patient: "PT-0248",
-    amount: 100,
-    payment_date: "2026-06-19",
-    payment_method: "online",
-    transaction_reference: "DEMO-ONLINE-101",
-    notes: "Advance for next visit",
-  },
-  {
-    id: 3,
-    patient: "PT-0182",
-    amount: 850,
-    payment_date: "2026-06-19",
-    payment_method: "online",
-    transaction_reference: "DEMO-ONLINE-202",
-    notes: "Patient advance",
-  },
-];
-
 export function isValidPaymentDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return false;
@@ -102,8 +72,4 @@ export function calculatePatientOutstandingBalance(
     .filter((payment) => payment.patient === patientId)
     .reduce((total, payment) => total + Math.round(payment.amount * 100), 0);
   return (completedChargesCents - totalPaidCents) / 100;
-}
-
-export function nextPaymentId(payments: readonly Payment[]): number {
-  return payments.reduce((highest, payment) => Math.max(highest, payment.id), 0) + 1;
 }

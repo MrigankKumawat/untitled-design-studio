@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { initialPatients } from "../patients/data";
+import { initialPatients, initialTreatmentSessions } from "../../test/record-fixtures";
 import { getPatientTreatmentSessions, validateTreatmentSession } from "./data";
-import { initialTreatmentSessions } from "./data";
 import type { NewTreatmentSession } from "./types";
 
 const validInput: NewTreatmentSession = {

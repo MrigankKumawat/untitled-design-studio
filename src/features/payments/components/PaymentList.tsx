@@ -15,7 +15,7 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
-export function formatRupees(amount: number): string {
+function formatRupees(amount: number): string {
   return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(amount)}`;
 }
 

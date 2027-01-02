@@ -74,15 +74,6 @@ export function AdminLoginPage() {
             {auth.isLoggingIn ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <div className="admin-preview-access">
-          <div>
-            <strong>Preview access</strong>
-            <p>Opens sample data only. This does not authenticate an administrator.</p>
-          </div>
-          <Link to="/admin" className="admin-secondary-button">
-            Open preview
-          </Link>
-        </div>
         <Link to="/" className="admin-login-back">
           Return to clinic staff workspace
         </Link>

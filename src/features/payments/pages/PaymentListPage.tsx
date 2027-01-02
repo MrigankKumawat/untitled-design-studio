@@ -3,9 +3,9 @@ import { CreditCard, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ClinicWorkspaceLayout } from "../../patients/components/ClinicWorkspaceLayout";
-import { usePatientPreview } from "../../patients/use-patient-preview";
+import { usePatients } from "../../patients/patient-api";
 import { PaymentList } from "../components/PaymentList";
-import { usePayments } from "../use-payments";
+import { usePatientPayments } from "../payment-api";
 import type { PaymentMethod } from "../types";
 
 const filters: Array<{ value: "all" | PaymentMethod; label: string }> = [
@@ -15,8 +15,10 @@ const filters: Array<{ value: "all" | PaymentMethod; label: string }> = [
 ];
 
 export function PaymentListPage() {
-  const { payments } = usePayments();
-  const { patients } = usePatientPreview();
+  const patientData = usePatients();
+  const patients = patientData.patients;
+  const paymentData = usePatientPayments(patients.map((patient) => patient.id));
+  const payments = paymentData.payments;
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState<(typeof filters)[number]["value"]>("all");
   const visiblePayments = useMemo(() => {
@@ -82,7 +84,34 @@ export function PaymentListPage() {
           </p>
         </div>
       </div>
-      {payments.length > 0 && visiblePayments.length === 0 ? (
+      {(patientData.isLoading || paymentData.isLoading) && (
+        <p className="profile-muted" role="status">
+          Loading payments…
+        </p>
+      )}
+      {(patientData.error || paymentData.error) && (
+        <div className="form-error-banner" role="alert">
+          <p>
+            {(patientData.error ?? paymentData.error) instanceof Error
+              ? (patientData.error ?? paymentData.error)?.message
+              : "Payments could not be loaded."}
+          </p>
+          <button
+            className="action-button action-secondary"
+            type="button"
+            onClick={() => {
+              void patientData.retry();
+              void paymentData.retry();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {patientData.isLoading ||
+      paymentData.isLoading ||
+      patientData.error ||
+      paymentData.error ? null : payments.length > 0 && visiblePayments.length === 0 ? (
         <div className="payment-empty-state" role="status">
           <div className="profile-empty-icon">
             <CreditCard size={18} aria-hidden="true" />

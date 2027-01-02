@@ -3,24 +3,7 @@ import { ChevronRight, MapPin } from "lucide-react";
 
 import type { Patient } from "../data";
 
-function formatRupees(amount: number): string {
-  return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(amount)}`;
-}
-
 export function PatientCard({ patient }: { patient: Patient }) {
-  const balanceLabel =
-    patient.balance === null
-      ? "Balance unavailable"
-      : patient.balance === 0
-        ? "Paid in full"
-        : `${formatRupees(patient.balance)} due`;
-  const balanceClass =
-    patient.balance === null
-      ? "patient-status-new"
-      : patient.balance === 0
-        ? "patient-status-paid"
-        : "patient-status-due";
-
   return (
     <Link
       className="patient-card patient-card-link"
@@ -46,7 +29,6 @@ export function PatientCard({ patient }: { patient: Patient }) {
         </div>
       </div>
       <div className="patient-card-side">
-        <span className={`patient-status ${balanceClass}`}>{balanceLabel}</span>
         <ChevronRight size={17} aria-hidden="true" />
       </div>
     </Link>

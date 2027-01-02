@@ -3,9 +3,9 @@ import { Plus, Search, Stethoscope } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ClinicWorkspaceLayout } from "../../patients/components/ClinicWorkspaceLayout";
-import { usePatientPreview } from "../../patients/use-patient-preview";
+import { usePatients } from "../../patients/patient-api";
 import { TreatmentSessionList } from "../components/TreatmentSessionList";
-import { useTreatments } from "../use-treatments";
+import { useTreatmentMutations, useTreatmentSessions } from "../treatment-api";
 import type { TreatmentStatus } from "../types";
 
 const filters: Array<{ value: "all" | TreatmentStatus; label: string }> = [
@@ -16,8 +16,11 @@ const filters: Array<{ value: "all" | TreatmentStatus; label: string }> = [
 ];
 
 export function TreatmentListPage() {
-  const { sessions } = useTreatments();
-  const { patients } = usePatientPreview();
+  const patientData = usePatients();
+  const patients = patientData.patients;
+  const treatmentData = useTreatmentSessions(patients.map((patient) => patient.id));
+  const { updateStatus, isUpdating } = useTreatmentMutations();
+  const sessions = treatmentData.sessions;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]["value"]>("all");
   const visibleSessions = useMemo(() => {
@@ -87,7 +90,34 @@ export function TreatmentListPage() {
           </p>
         </div>
       </div>
-      {sessions.length > 0 && visibleSessions.length === 0 ? (
+      {(patientData.isLoading || treatmentData.isLoading) && (
+        <p className="profile-muted" role="status">
+          Loading treatment sessions…
+        </p>
+      )}
+      {(patientData.error || treatmentData.error) && (
+        <div className="form-error-banner" role="alert">
+          <p>
+            {(patientData.error ?? treatmentData.error) instanceof Error
+              ? (patientData.error ?? treatmentData.error)?.message
+              : "Treatment sessions could not be loaded."}
+          </p>
+          <button
+            className="action-button action-secondary"
+            type="button"
+            onClick={() => {
+              void patientData.retry();
+              void treatmentData.retry();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {patientData.isLoading ||
+      treatmentData.isLoading ||
+      patientData.error ||
+      treatmentData.error ? null : sessions.length > 0 && visibleSessions.length === 0 ? (
         <div className="treatment-empty-state" role="status">
           <div className="profile-empty-icon">
             <Stethoscope size={18} aria-hidden="true" />
@@ -99,6 +129,8 @@ export function TreatmentListPage() {
         <TreatmentSessionList
           sessions={visibleSessions}
           patients={patients}
+          onStatusChange={updateStatus}
+          isUpdating={isUpdating}
           emptyTitle="No sessions recorded yet"
           emptyMessage="Treatment sessions will appear here after they are added."
         />

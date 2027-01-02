@@ -113,12 +113,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </span>
             <strong>PhysioFlow</strong>
           </div>
-          <span className="admin-preview-tag" aria-live="polite">
-            {auth.isLoading
-              ? "Checking admin session…"
-              : auth.admin
-                ? `Signed in as ${auth.admin.username}`
-                : "Preview workspace · No authentication"}
+          <span className="admin-session-tag" aria-live="polite">
+            Signed in as {auth.admin.username}
           </span>
           {auth.admin && (
             <button

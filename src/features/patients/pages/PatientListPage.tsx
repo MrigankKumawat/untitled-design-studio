@@ -1,26 +1,23 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MapPin, Plus, Search, Users } from "lucide-react";
 
 import { PatientCard } from "../components/PatientCard";
 import { ClinicWorkspaceLayout } from "../components/ClinicWorkspaceLayout";
-import { searchPatients } from "../data";
-import { usePatientPreview } from "../use-patient-preview";
+import { usePatients } from "../patient-api";
 
 export function PatientListPage() {
-  const { patients } = usePatientPreview();
   const [searchQuery, setSearchQuery] = useState("");
-  const filteredPatients = useMemo(
-    () => searchPatients(patients, searchQuery),
-    [patients, searchQuery],
-  );
+  const { patients, isLoading, error, retry } = usePatients(searchQuery);
+
+  const filteredPatients = patients;
 
   return (
     <ClinicWorkspaceLayout activeTab="patients">
       <section className="page-intro" aria-labelledby="patients-title">
         <p className="eyebrow">
           <Users size={13} aria-hidden="true" /> PATIENTS <span className="eyebrow-divider">·</span>{" "}
-          ANDHERI CLINIC
+          ALL CLINICS
         </p>
         <div className="page-title-row">
           <div>
@@ -58,17 +55,33 @@ export function PatientListPage() {
 
       <div className="list-heading">
         <div>
-          <h2>{searchQuery.trim() ? "Search results" : "Patients at Andheri"}</h2>
+          <h2>{searchQuery.trim() ? "Search results" : "Patients"}</h2>
           <p>
             {filteredPatients.length} {filteredPatients.length === 1 ? "record" : "records"}
           </p>
         </div>
         <span className="clinic-filter">
-          <MapPin size={12} aria-hidden="true" /> Andheri
+          <MapPin size={12} aria-hidden="true" /> All clinics
         </span>
       </div>
 
-      {filteredPatients.length > 0 ? (
+      {isLoading ? (
+        <section className="patient-empty-state" role="status">
+          Loading patients…
+        </section>
+      ) : error ? (
+        <section className="patient-empty-state" role="alert">
+          <h2>Patients could not be loaded</h2>
+          <p>{error instanceof Error ? error.message : "The patient service is unavailable."}</p>
+          <button
+            className="action-button action-secondary"
+            type="button"
+            onClick={() => void retry()}
+          >
+            Try again
+          </button>
+        </section>
+      ) : filteredPatients.length > 0 ? (
         <div className="patient-list">
           {filteredPatients.map((patient) => (
             <PatientCard key={patient.id} patient={patient} />
@@ -79,10 +92,14 @@ export function PatientListPage() {
           <div className="empty-search-icon">
             <Search size={22} aria-hidden="true" />
           </div>
-          <h2>{patients.length === 0 ? "No patients yet" : "No matching patients"}</h2>
+          <h2>
+            {!searchQuery.trim() && patients.length === 0
+              ? "No patients yet"
+              : "No matching patients"}
+          </h2>
           <p>
-            {patients.length === 0
-              ? "Add a patient to start this clinic's preview list."
+            {!searchQuery.trim() && patients.length === 0
+              ? "Add a patient to start this clinic's patient list."
               : "Try another name or mobile number, or add a new patient."}
           </p>
           <Link className="action-button action-primary" to="/patients/new">
@@ -90,9 +107,7 @@ export function PatientListPage() {
           </Link>
         </section>
       )}
-      <p className="list-footnote">
-        Patient information shown here is sample data for Andheri clinic.
-      </p>
+      <p className="list-footnote">Patient records are loaded from the PhysioFlow API.</p>
     </ClinicWorkspaceLayout>
   );
 }

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Activity, CalendarDays, CreditCard, Stethoscope, Users } from "lucide-react";
+import { Activity, CalendarDays, CreditCard, ShieldCheck, Stethoscope, Users } from "lucide-react";
 import type { ReactNode } from "react";
+import { useOptionalAdminAuth } from "../../admin/auth-context";
 import "../patient-management.css";
 
 type WorkspaceTab = "today" | "patients" | "treatments" | "payments" | "collections";
@@ -12,6 +13,8 @@ export function ClinicWorkspaceLayout({
   children: ReactNode;
   activeTab: WorkspaceTab;
 }) {
+  const auth = useOptionalAdminAuth();
+  const adminTarget = auth?.isLoading || auth?.admin ? "/admin" : "/admin/login";
   return (
     <div className="app-shell">
       <header className="app-brandbar">
@@ -24,7 +27,6 @@ export function ClinicWorkspaceLayout({
             <div className="brand-caption">CLINIC WORKSPACE</div>
           </div>
         </div>
-        <span className="demo-pill">DEMO PREVIEW</span>
       </header>
       <main className="app-content">{children}</main>
       <nav className="bottom-navigation" aria-label="Clinic navigation">
@@ -67,6 +69,10 @@ export function ClinicWorkspaceLayout({
         >
           <CalendarDays size={19} aria-hidden="true" />
           <span>Collection</span>
+        </Link>
+        <Link className="nav-item" to={adminTarget}>
+          <ShieldCheck size={19} aria-hidden="true" />
+          <span>Admin</span>
         </Link>
       </nav>
     </div>

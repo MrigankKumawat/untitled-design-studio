@@ -2,33 +2,6 @@ import type { Patient } from "../patients/data";
 import type { NewTreatmentSession, TreatmentSession, TreatmentSessionErrors } from "./types";
 import { treatmentStatuses } from "./types";
 
-export const initialTreatmentSessions: TreatmentSession[] = [
-  {
-    id: 1,
-    patient: "PT-0248",
-    treatment_date: "2026-06-18",
-    description: "IFT + exercise",
-    status: "completed",
-    session_charge: 500,
-  },
-  {
-    id: 2,
-    patient: "PT-0248",
-    treatment_date: "2026-06-20",
-    description: "Manual therapy",
-    status: "scheduled",
-    session_charge: 500,
-  },
-  {
-    id: 3,
-    patient: "PT-0182",
-    treatment_date: "2026-06-19",
-    description: "Exercise therapy",
-    status: "completed",
-    session_charge: 700,
-  },
-];
-
 export function isValidTreatmentDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return false;
@@ -72,8 +45,4 @@ export function getPatientTreatmentSessions(
   return sessions
     .filter((session) => session.patient === patientId)
     .sort((left, right) => right.treatment_date.localeCompare(left.treatment_date));
-}
-
-export function nextTreatmentSessionId(sessions: readonly TreatmentSession[]): number {
-  return sessions.reduce((highest, session) => Math.max(highest, session.id), 0) + 1;
 }

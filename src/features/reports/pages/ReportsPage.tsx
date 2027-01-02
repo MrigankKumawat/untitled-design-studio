@@ -1,17 +1,11 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, CircleDollarSign, CreditCard, Users } from "lucide-react";
 import { AdminLayout } from "../../admin/components/AdminLayout";
 import { AdminPageHeading, AdminStatCard } from "../../admin/components/AdminDisplay";
-import {
-  getClinicToday,
-  getCollectionTrend,
-  getCompletedTreatmentMetrics,
-  formatAdminRupees,
-  getPaymentReport,
-  getReportRange,
-} from "../../admin/data";
-import { usePayments } from "../../payments/use-payments";
-import { useTreatments } from "../../treatments/use-treatments";
+import { AdminQueryError, AdminQueryLoading } from "../../admin/components/AdminQueryState";
+import { getClinicToday, formatAdminRupees, getReportRange } from "../../admin/data";
+import { apiClient } from "../../../lib/api-client";
 
 type Period = "day" | "week" | "month";
 const periods: { value: Period; label: string }[] = [
@@ -23,36 +17,31 @@ const periods: { value: Period; label: string }[] = [
 export function ReportsPage() {
   const [period, setPeriod] = useState<Period>("week");
   const [endDate, setEndDate] = useState(() => getClinicToday());
-  const { payments } = usePayments();
-  const { sessions } = useTreatments();
   const range = useMemo(() => getReportRange(period, endDate), [period, endDate]);
-  const treatment = useMemo(
-    () => getCompletedTreatmentMetrics(sessions, range.start, range.end),
-    [sessions, range],
-  );
-  const payment = useMemo(
-    () => getPaymentReport(payments, range.start, range.end),
-    [payments, range],
-  );
-  const trend = useMemo(
-    () => getCollectionTrend(payments, range.start, range.end),
-    [payments, range],
-  );
-  const maxCollection = Math.max(1, ...trend.map((item) => item.total_collection));
+  const report = useQuery({
+    queryKey: ["admin", "reports", period, endDate],
+    queryFn: async () => {
+      const [treatment, payment, trend] = await Promise.all([
+        period === "day"
+          ? apiClient.getDailyReport(endDate)
+          : period === "week"
+            ? apiClient.getWeeklyReport(endDate)
+            : apiClient.getMonthlyReport(endDate),
+        apiClient.getPaymentReport(range.start, range.end),
+        apiClient.getCollectionTrends(range.start, range.end),
+      ]);
+      return { treatment, payment, trend };
+    },
+  });
+  const trend = report.data?.trend ?? [];
+  const maxCollection = Math.max(1, ...trend.map((item) => Number(item.total_collection)));
   return (
     <AdminLayout>
       <AdminPageHeading
         eyebrow="BUSINESS REPORTS"
         title="Reports & analytics"
-        description="Existing backend report metrics summarized from the local preview transactions and sessions."
+        description="Daily, weekly, and monthly metrics from the Django report APIs."
       />
-      <div className="admin-preview-notice">
-        <strong>Preview limitation</strong>
-        <span>
-          Reports are calculated from existing local preview records. Patient registration dates are
-          not present in that data, so registration activity is unavailable.
-        </span>
-      </div>
       <section className="admin-panel admin-report-controls" aria-label="Report filters">
         <div className="admin-period-tabs" role="group" aria-label="Report period">
           {periods.map((item) => (
@@ -87,129 +76,144 @@ export function ReportsPage() {
           {range.start} through {range.end}
         </p>
       </section>
-      <section
-        className="admin-stats-grid admin-stats-grid-four"
-        aria-label="Selected period report"
-      >
-        <AdminStatCard
-          label="Patients treated"
-          value={String(treatment.total_patients_treated)}
-          detail="Unique patients with completed sessions"
-          icon={<Users size={16} />}
+      {report.isLoading ? (
+        <AdminQueryLoading>Loading report data…</AdminQueryLoading>
+      ) : report.error ? (
+        <AdminQueryError
+          message={
+            report.error instanceof Error ? report.error.message : "Report data is unavailable."
+          }
+          retry={() => void report.refetch()}
         />
-        <AdminStatCard
-          label="Completed sessions"
-          value={String(treatment.total_sessions)}
-          detail="Cancelled and scheduled sessions excluded"
-          icon={<CalendarDays size={16} />}
-        />
-        <AdminStatCard
-          label="Transactions"
-          value={String(payment.total_transactions)}
-          detail="Payments dated in this period"
-          icon={<CreditCard size={16} />}
-        />
-        <AdminStatCard
-          label="Total collection"
-          value={formatAdminRupees(payment.total_collection)}
-          detail={`Cash ${formatAdminRupees(payment.cash_collection)} · Online ${formatAdminRupees(payment.online_collection)}`}
-          icon={<CircleDollarSign size={16} />}
-        />
-      </section>
-      <section className="admin-panel admin-trend-panel">
-        <div className="admin-panel-heading">
-          <div>
-            <p className="admin-eyebrow">PAYMENT REPORT</p>
-            <h2>Collection by date</h2>
-          </div>
-          <span className="admin-trend-total">{formatAdminRupees(payment.total_collection)}</span>
-        </div>
-        {trend.some((item) => item.total_collection > 0) ? (
-          <div
-            className="admin-trend-chart"
-            role="img"
-            aria-label={`Daily cash and online collection from ${range.start} through ${range.end}`}
-          >
-            <div className="admin-trend-bars">
-              {trend.map((item) => (
-                <div
-                  className="admin-trend-column"
-                  key={item.date}
-                  title={`${item.date}: ${formatAdminRupees(item.total_collection)}`}
-                >
-                  <div
-                    className="admin-trend-stack"
-                    style={{
-                      height: `${Math.max(item.total_collection > 0 ? 5 : 0, (item.total_collection / maxCollection) * 100)}%`,
-                    }}
-                  >
-                    <span className="admin-trend-cash" style={{ flexGrow: item.cash_collection }} />
-                    <span
-                      className="admin-trend-online"
-                      style={{ flexGrow: item.online_collection }}
-                    />
-                  </div>
-                  <small>{item.date.slice(5)}</small>
+      ) : (
+        report.data && (
+          <>
+            <section
+              className="admin-stats-grid admin-stats-grid-four"
+              aria-label="Selected period report"
+            >
+              <AdminStatCard
+                label="Patients treated"
+                value={String(report.data.treatment.total_patients_treated)}
+                detail="Unique patients with completed sessions"
+                icon={<Users size={16} />}
+              />
+              <AdminStatCard
+                label="Completed sessions"
+                value={String(report.data.treatment.total_sessions)}
+                detail="Cancelled and scheduled sessions excluded"
+                icon={<CalendarDays size={16} />}
+              />
+              <AdminStatCard
+                label="Transactions"
+                value={String(report.data.payment.total_transactions)}
+                detail="Payments dated in this period"
+                icon={<CreditCard size={16} />}
+              />
+              <AdminStatCard
+                label="Total collection"
+                value={formatAdminRupees(Number(report.data.payment.total_collection))}
+                detail={`Cash ${formatAdminRupees(Number(report.data.payment.cash_collection))} · Online ${formatAdminRupees(Number(report.data.payment.online_collection))}`}
+                icon={<CircleDollarSign size={16} />}
+              />
+            </section>
+            <section className="admin-panel admin-trend-panel">
+              <div className="admin-panel-heading">
+                <div>
+                  <p className="admin-eyebrow">PAYMENT REPORT</p>
+                  <h2>Collection by date</h2>
                 </div>
-              ))}
-            </div>
-            <div className="admin-trend-legend">
-              <span>
-                <i className="admin-legend-cash" />
-                Cash
-              </span>
-              <span>
-                <i className="admin-legend-online" />
-                Online
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="admin-empty-state admin-report-empty">
-            <CircleDollarSign />
-            <h2>No collection transactions in this period</h2>
-            <p>
-              Collection totals will appear when payment transactions fall within the selected
-              dates.
-            </p>
-          </div>
-        )}
-      </section>
-      <section className="admin-panel">
-        <div className="admin-panel-heading">
-          <div>
-            <p className="admin-eyebrow">REPORT CONTRACT</p>
-            <h2>Available in this preview</h2>
-          </div>
-        </div>
-        <div className="admin-report-contract-grid">
-          <div>
-            <strong>Treatment report</strong>
-            <span>
-              Unique patients and completed session count, matching daily/weekly/monthly backend
-              reports.
-            </span>
-          </div>
-          <div>
-            <strong>Payment report</strong>
-            <span>Transaction count and cash/online sums using payment dates.</span>
-          </div>
-          <div>
-            <strong>Clinic filter</strong>
-            <span>
-              The backend accepts clinic_id. Current local sample records represent Andheri clinic
-              only.
-            </span>
-          </div>
-          <div>
-            <strong>Patient activity</strong>
-            <span>
-              Treated patient and completed session counts are available; registered-patient counts
-              need created_at values absent from this sample.
-            </span>
-          </div>
-        </div>
-      </section>
+                <span className="admin-trend-total">
+                  {formatAdminRupees(Number(report.data.payment.total_collection))}
+                </span>
+              </div>
+              {trend.some((item) => Number(item.total_collection) > 0) ? (
+                <div
+                  className="admin-trend-chart"
+                  role="img"
+                  aria-label={`Daily cash and online collection from ${range.start} through ${range.end}`}
+                >
+                  <div className="admin-trend-bars">
+                    {trend.map((item) => {
+                      const cash = Number(item.cash_collection);
+                      const online = Number(item.online_collection);
+                      const total = Number(item.total_collection);
+                      return (
+                        <div
+                          className="admin-trend-column"
+                          key={item.date}
+                          title={`${item.date}: ${formatAdminRupees(total)}`}
+                        >
+                          <div
+                            className="admin-trend-stack"
+                            style={{
+                              height: `${Math.max(total > 0 ? 5 : 0, (total / maxCollection) * 100)}%`,
+                            }}
+                          >
+                            <span className="admin-trend-cash" style={{ flexGrow: cash }} />
+                            <span className="admin-trend-online" style={{ flexGrow: online }} />
+                          </div>
+                          <small>{item.date.slice(5)}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="admin-trend-legend">
+                    <span>
+                      <i className="admin-legend-cash" />
+                      Cash
+                    </span>
+                    <span>
+                      <i className="admin-legend-online" />
+                      Online
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="admin-empty-state admin-report-empty">
+                  <CircleDollarSign />
+                  <h2>No collection transactions in this period</h2>
+                  <p>There are no payment transactions within the selected dates.</p>
+                </div>
+              )}
+            </section>
+            <section className="admin-panel">
+              <div className="admin-panel-heading">
+                <div>
+                  <p className="admin-eyebrow">BACKEND REPORT CONTRACT</p>
+                  <h2>Report coverage</h2>
+                </div>
+              </div>
+              <div className="admin-report-contract-grid">
+                <div>
+                  <strong>Treatment report</strong>
+                  <span>
+                    Unique patients treated and completed sessions from the selected daily, weekly,
+                    or monthly endpoint.
+                  </span>
+                </div>
+                <div>
+                  <strong>Payment report</strong>
+                  <span>Transaction count and cash/online sums using payment dates.</span>
+                </div>
+                <div>
+                  <strong>Clinic performance</strong>
+                  <span>
+                    Network-wide clinic performance is available on the central dashboard and clinic
+                    directory.
+                  </span>
+                </div>
+                <div>
+                  <strong>Patient activity</strong>
+                  <span>
+                    The existing report screen does not display patient registration activity.
+                  </span>
+                </div>
+              </div>
+            </section>
+          </>
+        )
+      )}
     </AdminLayout>
   );
 }

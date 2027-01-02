@@ -39,7 +39,10 @@ describe("admin route session guard", () => {
   });
 
   it("treats a 401 profile response as unauthenticated", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: "Unauthorized" }, 401)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ detail: "Unauthorized" }, 401)),
+    );
     const queryClient = new QueryClient();
 
     await expectLoginRedirect(requireAdminSession(queryClient));
@@ -96,7 +99,11 @@ describe("admin route session guard", () => {
       const auth = useAdminAuth();
       return (
         <div>
-          {auth.isLoading ? "Loading" : auth.admin ? `Authenticated: ${auth.admin.username}` : "Unauthenticated"}
+          {auth.isLoading
+            ? "Loading"
+            : auth.admin
+              ? `Authenticated: ${auth.admin.username}`
+              : "Unauthenticated"}
           {auth.sessionError && <p role="alert">{auth.sessionError}</p>}
           {auth.sessionError && (
             <button type="button" onClick={() => void auth.retrySession()}>
@@ -116,7 +123,9 @@ describe("admin route session guard", () => {
     }
 
     renderWithAuth(<AuthStatus />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the PhysioFlow API");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not reach the PhysioFlow API",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Retry session check" }));
     expect(await screen.findByText("Authenticated: central-admin")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

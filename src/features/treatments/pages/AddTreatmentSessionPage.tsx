@@ -3,9 +3,9 @@ import { ArrowLeft, CalendarDays, Check, Stethoscope } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { ClinicWorkspaceLayout } from "../../patients/components/ClinicWorkspaceLayout";
-import { usePatientPreview } from "../../patients/use-patient-preview";
+import { usePatients } from "../../patients/patient-api";
 import { validateTreatmentSession } from "../data";
-import { useTreatments } from "../use-treatments";
+import { useTreatmentMutations } from "../treatment-api";
 import type { NewTreatmentSession, TreatmentSessionErrors, TreatmentStatus } from "../types";
 
 const today = () => {
@@ -16,8 +16,9 @@ const today = () => {
 
 export function AddTreatmentSessionPage() {
   const navigate = useNavigate();
-  const { patients } = usePatientPreview();
-  const { addTreatmentSession } = useTreatments();
+  const patientData = usePatients();
+  const { patients } = patientData;
+  const { createSession, isCreating } = useTreatmentMutations();
   const [form, setForm] = useState<NewTreatmentSession>({
     patient: "",
     treatment_date: today(),
@@ -29,17 +30,20 @@ export function AddTreatmentSessionPage() {
   const [failure, setFailure] = useState("");
   const [success, setSuccess] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFailure("");
     const nextErrors = validateTreatmentSession(form, patients);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const created = addTreatmentSession(form);
-    if (!created) {
+    try {
+      await createSession(form);
+    } catch (error) {
       setFailure(
-        "The session could not be saved. Confirm the patient and session details, then try again.",
+        error instanceof Error
+          ? error.message
+          : "The session could not be saved. Confirm the patient and session details, then try again.",
       );
       return;
     }
@@ -93,6 +97,28 @@ export function AddTreatmentSessionPage() {
               <p>Fields match the clinic treatment session record.</p>
             </div>
           </div>
+
+          {patientData.isLoading && (
+            <p className="profile-muted" role="status">
+              Loading patients…
+            </p>
+          )}
+          {patientData.error && (
+            <div className="form-error-banner" role="alert">
+              <p>
+                {patientData.error instanceof Error
+                  ? patientData.error.message
+                  : "Patients could not be loaded."}
+              </p>
+              <button
+                className="action-button action-secondary"
+                type="button"
+                onClick={() => void patientData.retry()}
+              >
+                Try again
+              </button>
+            </div>
+          )}
 
           <div className="form-field">
             <label htmlFor="treatment-patient">
@@ -210,8 +236,12 @@ export function AddTreatmentSessionPage() {
               {failure}
             </p>
           )}
-          <button className="action-button action-primary save-patient-button" type="submit">
-            Add session
+          <button
+            className="action-button action-primary save-patient-button"
+            type="submit"
+            disabled={isCreating || patientData.isLoading || Boolean(patientData.error)}
+          >
+            {isCreating ? "Saving session…" : "Add session"}
           </button>
           <button
             className="cancel-button"

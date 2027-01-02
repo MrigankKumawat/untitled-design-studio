@@ -1,66 +1,42 @@
+import type { ClinicRecord, PatientRecord } from "../../lib/api-client";
+
+/** Presentation shape used by the existing patient, treatment, and payment screens. */
 export type Patient = {
   id: string;
   name: string;
   mobile: string;
   address: string;
   clinic: string;
-  balance: number | null;
+  clinicId: number;
+  isActive: boolean;
 };
 
-export type NewPatient = Pick<Patient, "name" | "mobile" | "address">;
+export type NewPatient = {
+  name: string;
+  mobile: string;
+  address: string;
+  clinicId: number;
+};
 
-export const DEMO_CLINIC = "Andheri clinic";
+export type Clinic = Pick<ClinicRecord, "id" | "clinic_name" | "is_active">;
 
-export const initialPatients: Patient[] = [
-  {
-    id: "PT-0248",
-    name: "Asha Sharma",
-    mobile: "98765 43210",
-    address: "",
-    clinic: DEMO_CLINIC,
-    balance: 1500,
-  },
-  {
-    id: "PT-0182",
-    name: "Asha Patel",
-    mobile: "98211 45670",
-    address: "",
-    clinic: DEMO_CLINIC,
-    balance: 0,
-  },
-  {
-    id: "PT-0108",
-    name: "Ashay Desai",
-    mobile: "98820 34561",
-    address: "",
-    clinic: DEMO_CLINIC,
-    balance: 500,
-  },
-];
+export function mapPatientRecord(record: PatientRecord, clinics: readonly ClinicRecord[]): Patient {
+  const clinic = clinics.find((item) => item.id === record.clinic);
+  return {
+    id: String(record.id),
+    name: record.patient_name,
+    mobile: record.phone_number,
+    address: record.address,
+    clinic: clinic?.clinic_name ?? `Clinic ${record.clinic}`,
+    clinicId: record.clinic,
+    isActive: record.is_active,
+  };
+}
+
+export function mapClinicRecord(record: ClinicRecord): Clinic {
+  return { id: record.id, clinic_name: record.clinic_name, is_active: record.is_active };
+}
 
 export function normalizeMobile(mobile: string): string {
   return mobile.replace(/\D/g, "");
-}
-
-export function searchPatients(patients: readonly Patient[], query: string): Patient[] {
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  if (!normalizedQuery) return [...patients];
-
-  const digitsQuery = normalizeMobile(normalizedQuery);
-  return patients.filter((patient) => {
-    const matchesName = patient.name.toLocaleLowerCase().includes(normalizedQuery);
-    const matchesMobile =
-      digitsQuery.length > 0 && normalizeMobile(patient.mobile).includes(digitsQuery);
-    return matchesName || matchesMobile;
-  });
-}
-
-export function nextPatientId(patients: readonly Patient[]): string {
-  const highestId = patients.reduce((highest, patient) => {
-    const matchedNumber = patient.id.match(/^PT-(\d+)$/)?.[1];
-    const value = Number(matchedNumber ?? 0);
-    return Number.isFinite(value) ? Math.max(highest, value) : highest;
-  }, 0);
-
-  return `PT-${String(highestId + 1).padStart(4, "0")}`;
 }

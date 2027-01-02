@@ -8,7 +8,7 @@ export const Route = createFileRoute("/")({
       { title: "Today — PhysioFlow" },
       {
         name: "description",
-        content: "The Andheri clinic's daily workspace for collections and patients.",
+        content: "A daily workspace for clinic collections and patient care.",
       },
     ],
   }),

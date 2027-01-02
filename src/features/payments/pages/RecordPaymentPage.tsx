@@ -3,9 +3,9 @@ import { ArrowLeft, Check, CreditCard } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { ClinicWorkspaceLayout } from "../../patients/components/ClinicWorkspaceLayout";
-import { usePatientPreview } from "../../patients/use-patient-preview";
+import { usePatients } from "../../patients/patient-api";
 import { validatePayment } from "../data";
-import { usePayments } from "../use-payments";
+import { usePaymentMutations } from "../payment-api";
 import type { NewPayment, PaymentErrors, PaymentMethod } from "../types";
 
 function today(): string {
@@ -15,8 +15,9 @@ function today(): string {
 
 export function RecordPaymentPage() {
   const navigate = useNavigate();
-  const { patients } = usePatientPreview();
-  const { addPayment } = usePayments();
+  const patientData = usePatients();
+  const { patients } = patientData;
+  const { createPayment, isCreating } = usePaymentMutations();
   const [form, setForm] = useState<NewPayment>({
     patient: "",
     amount: Number.NaN,
@@ -29,16 +30,20 @@ export function RecordPaymentPage() {
   const [failure, setFailure] = useState("");
   const [success, setSuccess] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFailure("");
     const nextErrors = validatePayment(form, patients);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    if (!addPayment(form)) {
+    try {
+      await createPayment(form);
+    } catch (error) {
       setFailure(
-        "The payment could not be saved. Review the patient and payment details, then try again.",
+        error instanceof Error
+          ? error.message
+          : "The payment could not be saved. Review the patient and payment details, then try again.",
       );
       return;
     }
@@ -66,6 +71,28 @@ export function RecordPaymentPage() {
           <div className="success-icon">
             <Check size={15} aria-hidden="true" />
           </div>
+
+          {patientData.isLoading && (
+            <p className="profile-muted" role="status">
+              Loading patients…
+            </p>
+          )}
+          {patientData.error && (
+            <div className="form-error-banner" role="alert">
+              <p>
+                {patientData.error instanceof Error
+                  ? patientData.error.message
+                  : "Patients could not be loaded."}
+              </p>
+              <button
+                className="action-button action-secondary"
+                type="button"
+                onClick={() => void patientData.retry()}
+              >
+                Try again
+              </button>
+            </div>
+          )}
           <h2>Payment recorded</h2>
           <p>
             The transaction is now included in the payment list and the patient account balance.
@@ -232,8 +259,12 @@ export function RecordPaymentPage() {
               {failure}
             </p>
           )}
-          <button className="action-button action-primary save-patient-button" type="submit">
-            Record payment
+          <button
+            className="action-button action-primary save-patient-button"
+            type="submit"
+            disabled={isCreating || patientData.isLoading || Boolean(patientData.error)}
+          >
+            {isCreating ? "Saving payment…" : "Record payment"}
           </button>
           <button
             className="cancel-button"

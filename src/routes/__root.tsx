@@ -12,9 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { PatientPreviewProvider } from "../features/patients/patient-preview-context";
-import { TreatmentPreviewProvider } from "../features/treatments/treatment-preview-context";
-import { PaymentPreviewProvider } from "../features/payments/payment-preview-context";
 import { AdminAuthProvider } from "../features/admin/auth-context";
 
 function NotFoundComponent() {
@@ -142,14 +139,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AdminAuthProvider>
-        <PatientPreviewProvider>
-          <TreatmentPreviewProvider>
-            <PaymentPreviewProvider>
-              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-              <Outlet />
-            </PaymentPreviewProvider>
-          </TreatmentPreviewProvider>
-        </PatientPreviewProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
       </AdminAuthProvider>
     </QueryClientProvider>
   );

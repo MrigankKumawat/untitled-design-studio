@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const profileRoute = vi.hoisted(() => ({ patientId: "PT-0248" }));
+const paymentApiMock = vi.hoisted(() => ({
+  createPayment: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -25,38 +28,79 @@ vi.mock("@tanstack/react-router", () => ({
   useParams: () => ({ patientId: profileRoute.patientId }),
 }));
 
-import { initialPatients } from "../patients/data";
+vi.mock("./payment-api", () => ({
+  usePatientPayments: (patientIds: string[]) => ({
+    payments: [
+      {
+        id: 1,
+        patient: "PT-0248",
+        amount: 250,
+        payment_date: "2026-06-18",
+        payment_method: "cash",
+        transaction_reference: "",
+        notes: "",
+      },
+      {
+        id: 2,
+        patient: "PT-0248",
+        amount: 100,
+        payment_date: "2026-06-19",
+        payment_method: "online",
+        transaction_reference: "TEST-ONLINE-101",
+        notes: "Advance for next visit",
+      },
+      {
+        id: 3,
+        patient: "PT-0182",
+        amount: 850,
+        payment_date: "2026-06-19",
+        payment_method: "online",
+        transaction_reference: "TEST-ONLINE-202",
+        notes: "Patient advance",
+      },
+    ].filter((payment) => patientIds.some((patientId) => patientId === payment.patient)),
+    isLoading: false,
+    error: null,
+    retry: vi.fn(),
+  }),
+  usePatientPaymentSummary: (patientId: string) => ({
+    summary:
+      patientId === "PT-0182"
+        ? { total_paid: 850, outstanding_balance: -150 }
+        : { total_paid: 350, outstanding_balance: 150 },
+    isLoading: false,
+    error: null,
+    retry: vi.fn(),
+  }),
+  usePaymentMutations: () => ({
+    createPayment: paymentApiMock.createPayment,
+    isCreating: false,
+    error: null,
+  }),
+}));
+
 import { PatientProfilePage } from "../patients/pages/PatientProfilePage";
-import { PatientPreviewProvider } from "../patients/patient-preview-context";
-import { initialTreatmentSessions } from "../treatments/data";
-import { TreatmentPreviewProvider } from "../treatments/treatment-preview-context";
 import { PaymentList } from "./components/PaymentList";
-import { calculatePatientOutstandingBalance, initialPayments, validatePayment } from "./data";
-import { PaymentPreviewProvider } from "./payment-preview-context";
+import { calculatePatientOutstandingBalance, validatePayment } from "./data";
 import { PaymentListPage } from "./pages/PaymentListPage";
 import { RecordPaymentPage } from "./pages/RecordPaymentPage";
-import { usePayments } from "./use-payments";
-
-const validPayment = {
-  patient: "PT-0248",
-  amount: 10,
-  payment_date: "2026-06-20",
-  payment_method: "cash" as const,
-  transaction_reference: "",
-  notes: "",
-};
-
-function PaymentCreationProbe() {
-  const { addPayment, payments } = usePayments();
-  return (
-    <button onClick={() => addPayment({ ...validPayment, patient: "missing" })}>
-      Try invalid patient ({payments.length})
-    </button>
-  );
-}
+import { withPatientQueryClient } from "../../test/patient-api-test-utils";
+import {
+  initialPatients,
+  initialPayments,
+  initialTreatmentSessions,
+} from "../../test/record-fixtures";
 
 describe("payment management", () => {
   it("validates positive amount, an existing patient, supported methods, and date", () => {
+    const validPayment = {
+      patient: "PT-0248",
+      amount: 10,
+      payment_date: "2026-06-20",
+      payment_method: "cash" as const,
+      transaction_reference: "",
+      notes: "",
+    };
     expect(validatePayment(validPayment, initialPatients)).toEqual({});
     expect(validatePayment({ ...validPayment, amount: 0 }, initialPatients).amount).toBeTruthy();
     expect(
@@ -89,39 +133,24 @@ describe("payment management", () => {
       <PaymentList payments={initialPayments} patients={initialPatients} />,
     );
     expect(screen.getAllByText("Asha Sharma")).toHaveLength(2);
-    expect(screen.getByText("DEMO-ONLINE-101", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("TEST-ONLINE-101", { exact: false })).toBeInTheDocument();
     rerender(<PaymentList payments={[]} patients={initialPatients} />);
     expect(screen.getByText("No payments recorded yet")).toBeInTheDocument();
   });
 
   it("lists/filter payment transactions", () => {
-    render(
-      <PatientPreviewProvider>
-        <PaymentPreviewProvider>
-          <PaymentListPage />
-        </PaymentPreviewProvider>
-      </PatientPreviewProvider>,
-    );
+    render(withPatientQueryClient(<PaymentListPage />));
     expect(screen.getByRole("heading", { name: "Transactions" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cash" }));
     expect(screen.getByText("1 payment")).toBeInTheDocument();
   });
 
   it("shows patient-specific history, computed due, and advance credit on profiles", () => {
-    const renderProfile = () =>
-      render(
-        <PatientPreviewProvider>
-          <TreatmentPreviewProvider>
-            <PaymentPreviewProvider>
-              <PatientProfilePage />
-            </PaymentPreviewProvider>
-          </TreatmentPreviewProvider>
-        </PatientPreviewProvider>,
-      );
+    const renderProfile = () => render(withPatientQueryClient(<PatientProfilePage />));
     profileRoute.patientId = "PT-0248";
     const first = renderProfile();
     expect(screen.getByText("₹150", { exact: true })).toBeInTheDocument();
-    expect(screen.getByText("DEMO-ONLINE-101", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("TEST-ONLINE-101", { exact: false })).toBeInTheDocument();
     expect(screen.queryByText("Asha Patel")).not.toBeInTheDocument();
     first.unmount();
 
@@ -131,30 +160,13 @@ describe("payment management", () => {
     expect(screen.getByText("₹150", { exact: true })).toBeInTheDocument();
   });
 
-  it("rejects invalid patient in store and records valid form values", () => {
-    const { unmount } = render(
-      <PatientPreviewProvider>
-        <PaymentPreviewProvider>
-          <PaymentCreationProbe />
-        </PaymentPreviewProvider>
-      </PatientPreviewProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Try invalid patient/ }));
-    expect(screen.getByText("Try invalid patient (3)")).toBeInTheDocument();
-    unmount();
-
-    render(
-      <PatientPreviewProvider>
-        <PaymentPreviewProvider>
-          <RecordPaymentPage />
-        </PaymentPreviewProvider>
-      </PatientPreviewProvider>,
-    );
+  it("validates and records payment form values", async () => {
+    render(withPatientQueryClient(<RecordPaymentPage />));
     fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
     expect(screen.getByText("Select an existing patient.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Patient/), { target: { value: "PT-0108" } });
     fireEvent.change(screen.getByLabelText("Amount *"), { target: { value: "125.50" } });
     fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
-    expect(screen.getByRole("heading", { name: "Payment recorded" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Payment recorded" })).toBeInTheDocument();
   });
 });

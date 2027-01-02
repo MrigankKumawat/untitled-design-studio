@@ -95,3 +95,7 @@ export function useAdminAuth(): AdminAuthValue {
   if (!value) throw new Error("useAdminAuth must be used inside AdminAuthProvider.");
   return value;
 }
+
+export function useOptionalAdminAuth(): AdminAuthValue | null {
+  return useContext(AdminAuthContext);
+}

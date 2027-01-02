@@ -2,7 +2,7 @@ export const treatmentStatuses = ["scheduled", "completed", "cancelled"] as cons
 
 export type TreatmentStatus = (typeof treatmentStatuses)[number];
 
-// `patient` is the local preview's patient key; the backend field is a Patient FK.
+// The backend patient ID is represented as a string in treatment form state.
 export type TreatmentSession = {
   id: number;
   patient: string;
