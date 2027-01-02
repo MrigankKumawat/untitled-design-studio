@@ -10,33 +10,232 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CollectionsRouteImport } from './routes/collections'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as AdminOutstandingRouteImport } from './routes/admin/outstanding'
+import { Route as AdminPatientsRouteImport } from './routes/admin/patients'
+import { Route as AdminReportsRouteImport } from './routes/admin/reports'
+import { Route as PatientsIndexRouteImport } from './routes/patients/index'
+import { Route as PatientsPatientIdRouteImport } from './routes/patients/$patientId'
+import { Route as PatientsNewRouteImport } from './routes/patients/new'
+import { Route as PaymentsIndexRouteImport } from './routes/payments/index'
+import { Route as PaymentsNewRouteImport } from './routes/payments/new'
+import { Route as TreatmentsIndexRouteImport } from './routes/treatments/index'
+import { Route as TreatmentsNewRouteImport } from './routes/treatments/new'
+import { Route as AdminClinicsIndexRouteImport } from './routes/admin/clinics/index'
+import { Route as AdminClinicsClinicIdRouteImport } from './routes/admin/clinics/$clinicId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollectionsRoute = CollectionsRouteImport.update({
+  id: '/collections',
+  path: '/collections',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminOutstandingRoute = AdminOutstandingRouteImport.update({
+  id: '/admin/outstanding',
+  path: '/admin/outstanding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPatientsRoute = AdminPatientsRouteImport.update({
+  id: '/admin/patients',
+  path: '/admin/patients',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/admin/reports',
+  path: '/admin/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsIndexRoute = PatientsIndexRouteImport.update({
+  id: '/patients/',
+  path: '/patients/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsPatientIdRoute = PatientsPatientIdRouteImport.update({
+  id: '/patients/$patientId',
+  path: '/patients/$patientId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsNewRoute = PatientsNewRouteImport.update({
+  id: '/patients/new',
+  path: '/patients/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentsIndexRoute = PaymentsIndexRouteImport.update({
+  id: '/payments/',
+  path: '/payments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentsNewRoute = PaymentsNewRouteImport.update({
+  id: '/payments/new',
+  path: '/payments/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TreatmentsIndexRoute = TreatmentsIndexRouteImport.update({
+  id: '/treatments/',
+  path: '/treatments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TreatmentsNewRoute = TreatmentsNewRouteImport.update({
+  id: '/treatments/new',
+  path: '/treatments/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminClinicsIndexRoute = AdminClinicsIndexRouteImport.update({
+  id: '/admin/clinics/',
+  path: '/admin/clinics/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminClinicsClinicIdRoute = AdminClinicsClinicIdRouteImport.update({
+  id: '/admin/clinics/$clinicId',
+  path: '/admin/clinics/$clinicId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/collections': typeof CollectionsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/outstanding': typeof AdminOutstandingRoute
+  '/admin/patients': typeof AdminPatientsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/patients/$patientId': typeof PatientsPatientIdRoute
+  '/patients/new': typeof PatientsNewRoute
+  '/payments/new': typeof PaymentsNewRoute
+  '/treatments/new': typeof TreatmentsNewRoute
+  '/admin/': typeof AdminIndexRoute
+  '/patients/': typeof PatientsIndexRoute
+  '/payments/': typeof PaymentsIndexRoute
+  '/treatments/': typeof TreatmentsIndexRoute
+  '/admin/clinics/$clinicId': typeof AdminClinicsClinicIdRoute
+  '/admin/clinics/': typeof AdminClinicsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/collections': typeof CollectionsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/outstanding': typeof AdminOutstandingRoute
+  '/admin/patients': typeof AdminPatientsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/patients/$patientId': typeof PatientsPatientIdRoute
+  '/patients/new': typeof PatientsNewRoute
+  '/payments/new': typeof PaymentsNewRoute
+  '/treatments/new': typeof TreatmentsNewRoute
+  '/admin': typeof AdminIndexRoute
+  '/patients': typeof PatientsIndexRoute
+  '/payments': typeof PaymentsIndexRoute
+  '/treatments': typeof TreatmentsIndexRoute
+  '/admin/clinics/$clinicId': typeof AdminClinicsClinicIdRoute
+  '/admin/clinics': typeof AdminClinicsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/collections': typeof CollectionsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/outstanding': typeof AdminOutstandingRoute
+  '/admin/patients': typeof AdminPatientsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/patients/$patientId': typeof PatientsPatientIdRoute
+  '/patients/new': typeof PatientsNewRoute
+  '/payments/new': typeof PaymentsNewRoute
+  '/treatments/new': typeof TreatmentsNewRoute
+  '/admin/': typeof AdminIndexRoute
+  '/patients/': typeof PatientsIndexRoute
+  '/payments/': typeof PaymentsIndexRoute
+  '/treatments/': typeof TreatmentsIndexRoute
+  '/admin/clinics/$clinicId': typeof AdminClinicsClinicIdRoute
+  '/admin/clinics/': typeof AdminClinicsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/collections'
+    | '/admin/login'
+    | '/admin/outstanding'
+    | '/admin/patients'
+    | '/admin/reports'
+    | '/patients/$patientId'
+    | '/patients/new'
+    | '/payments/new'
+    | '/treatments/new'
+    | '/admin/'
+    | '/patients/'
+    | '/payments/'
+    | '/treatments/'
+    | '/admin/clinics/$clinicId'
+    | '/admin/clinics/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/collections'
+    | '/admin/login'
+    | '/admin/outstanding'
+    | '/admin/patients'
+    | '/admin/reports'
+    | '/patients/$patientId'
+    | '/patients/new'
+    | '/payments/new'
+    | '/treatments/new'
+    | '/admin'
+    | '/patients'
+    | '/payments'
+    | '/treatments'
+    | '/admin/clinics/$clinicId'
+    | '/admin/clinics'
+  id:
+    | '__root__'
+    | '/'
+    | '/collections'
+    | '/admin/login'
+    | '/admin/outstanding'
+    | '/admin/patients'
+    | '/admin/reports'
+    | '/patients/$patientId'
+    | '/patients/new'
+    | '/payments/new'
+    | '/treatments/new'
+    | '/admin/'
+    | '/patients/'
+    | '/payments/'
+    | '/treatments/'
+    | '/admin/clinics/$clinicId'
+    | '/admin/clinics/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CollectionsRoute: typeof CollectionsRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminOutstandingRoute: typeof AdminOutstandingRoute
+  AdminPatientsRoute: typeof AdminPatientsRoute
+  AdminReportsRoute: typeof AdminReportsRoute
+  PatientsPatientIdRoute: typeof PatientsPatientIdRoute
+  PatientsNewRoute: typeof PatientsNewRoute
+  PaymentsNewRoute: typeof PaymentsNewRoute
+  TreatmentsNewRoute: typeof TreatmentsNewRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  PatientsIndexRoute: typeof PatientsIndexRoute
+  PaymentsIndexRoute: typeof PaymentsIndexRoute
+  TreatmentsIndexRoute: typeof TreatmentsIndexRoute
+  AdminClinicsClinicIdRoute: typeof AdminClinicsClinicIdRoute
+  AdminClinicsIndexRoute: typeof AdminClinicsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +247,131 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/collections': {
+      id: '/collections'
+      path: '/collections'
+      fullPath: '/collections'
+      preLoaderRoute: typeof CollectionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/outstanding': {
+      id: '/admin/outstanding'
+      path: '/admin/outstanding'
+      fullPath: '/admin/outstanding'
+      preLoaderRoute: typeof AdminOutstandingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/patients': {
+      id: '/admin/patients'
+      path: '/admin/patients'
+      fullPath: '/admin/patients'
+      preLoaderRoute: typeof AdminPatientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/admin/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/': {
+      id: '/patients/'
+      path: '/patients'
+      fullPath: '/patients/'
+      preLoaderRoute: typeof PatientsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId': {
+      id: '/patients/$patientId'
+      path: '/patients/$patientId'
+      fullPath: '/patients/$patientId'
+      preLoaderRoute: typeof PatientsPatientIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/new': {
+      id: '/patients/new'
+      path: '/patients/new'
+      fullPath: '/patients/new'
+      preLoaderRoute: typeof PatientsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payments/': {
+      id: '/payments/'
+      path: '/payments'
+      fullPath: '/payments/'
+      preLoaderRoute: typeof PaymentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payments/new': {
+      id: '/payments/new'
+      path: '/payments/new'
+      fullPath: '/payments/new'
+      preLoaderRoute: typeof PaymentsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/treatments/': {
+      id: '/treatments/'
+      path: '/treatments'
+      fullPath: '/treatments/'
+      preLoaderRoute: typeof TreatmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/treatments/new': {
+      id: '/treatments/new'
+      path: '/treatments/new'
+      fullPath: '/treatments/new'
+      preLoaderRoute: typeof TreatmentsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/clinics/': {
+      id: '/admin/clinics/'
+      path: '/admin/clinics'
+      fullPath: '/admin/clinics/'
+      preLoaderRoute: typeof AdminClinicsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/clinics/$clinicId': {
+      id: '/admin/clinics/$clinicId'
+      path: '/admin/clinics/$clinicId'
+      fullPath: '/admin/clinics/$clinicId'
+      preLoaderRoute: typeof AdminClinicsClinicIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CollectionsRoute: CollectionsRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminOutstandingRoute: AdminOutstandingRoute,
+  AdminPatientsRoute: AdminPatientsRoute,
+  AdminReportsRoute: AdminReportsRoute,
+  PatientsPatientIdRoute: PatientsPatientIdRoute,
+  PatientsNewRoute: PatientsNewRoute,
+  PaymentsNewRoute: PaymentsNewRoute,
+  TreatmentsNewRoute: TreatmentsNewRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  PatientsIndexRoute: PatientsIndexRoute,
+  PaymentsIndexRoute: PaymentsIndexRoute,
+  TreatmentsIndexRoute: TreatmentsIndexRoute,
+  AdminClinicsClinicIdRoute: AdminClinicsClinicIdRoute,
+  AdminClinicsIndexRoute: AdminClinicsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
